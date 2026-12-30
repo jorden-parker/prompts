@@ -134,6 +134,116 @@ export function extractHeadings(markdown) {
 }
 
 /**
+ * Parses token strings from `/context` tables like `~60`, `1.2k`, `59`, `11.4k`.
+ * @param {string} raw
+ * @returns {number}
+ */
+function parseTokenCell(raw) {
+  const cleaned = raw.replace(/[~,\s]/g, '').toLowerCase()
+  const m = cleaned.match(/^(\d+(?:\.\d+)?)(k|m)?$/)
+  if (!m) return 0
+  const n = Number(m[1])
+  if (m[2] === 'k') return Math.round(n * 1000)
+  if (m[2] === 'm') return Math.round(n * 1_000_000)
+  return Math.round(n)
+}
+
+function formatTokenCount(tokens) {
+  if (tokens >= 1000) {
+    return `${(tokens / 1000).toFixed(1)}k`
+  }
+  return String(tokens)
+}
+
+/**
+ * If `### MCP Tools` contains a large table (`> maxRows` rows), aggregates it by server
+ * (`| Server | Tools | Approx. Tokens |`, sorted descending by tokens) so pasting `/context`
+ * into an audit prompt stays concise and readable.
+ * @param {string} markdown
+ * @param {number} [maxRows=25]
+ * @returns {{ output: string, summarized: boolean, mcpToolCount: number }}
+ */
+export function summarizeContextMcpTools(markdown, maxRows = 25) {
+  const lines = markdown.split('\n')
+  const headingIdx = lines.findIndex((l) => /^###\s+MCP Tools\s*$/i.test(l.trim()))
+  if (headingIdx === -1) {
+    return { output: markdown, summarized: false, mcpToolCount: 0 }
+  }
+
+  let tableStart = headingIdx + 1
+  while (tableStart < lines.length && !lines[tableStart].trim()) tableStart++
+  if (
+    tableStart + 1 >= lines.length ||
+    !/^\|\s*Tool\s*\|\s*Server\s*\|\s*Tokens\s*\|$/i.test(lines[tableStart].trim())
+  ) {
+    return { output: markdown, summarized: false, mcpToolCount: 0 }
+  }
+
+  let tableEnd = tableStart + 2
+  const rows = []
+  while (tableEnd < lines.length && lines[tableEnd].trim().startsWith('|')) {
+    const cells = lines[tableEnd]
+      .trim()
+      .replace(/^\|/, '')
+      .replace(/\|$/, '')
+      .split('|')
+      .map((c) => c.trim())
+    if (cells.length >= 3) {
+      rows.push({ tool: cells[0], server: cells[1], tokens: parseTokenCell(cells[2]) })
+    }
+    tableEnd++
+  }
+
+  if (rows.length <= maxRows) {
+    return { output: markdown, summarized: false, mcpToolCount: rows.length }
+  }
+
+  /** @type {Map<string, { count: number, tokens: number }>} */
+  const byServer = new Map()
+  for (const r of rows) {
+    const entry = byServer.get(r.server) || { count: 0, tokens: 0 }
+    entry.count += 1
+    entry.tokens += r.tokens
+    byServer.set(r.server, entry)
+  }
+
+  const sorted = [...byServer.entries()].sort((a, b) => b[1].tokens - a[1].tokens || b[1].count - a[1].count)
+  const totalTokens = sorted.reduce((sum, [, v]) => sum + v.tokens, 0)
+
+  const replacement = [
+    `### MCP Tools (summarized by server — ${rows.length} tools, ~${formatTokenCount(totalTokens)} tokens)`,
+    '',
+    '| Server | Tools | Approx. Tokens |',
+    '|--------|-------|----------------|',
+    ...sorted.map(([server, info]) => `| ${server} | ${info.count} | ~${formatTokenCount(info.tokens)} |`),
+  ]
+
+  const merged = [...lines.slice(0, headingIdx), ...replacement, ...lines.slice(tableEnd)]
+  return {
+    output: merged.join('\n').replace(/\n{3,}/g, '\n\n').trim(),
+    summarized: true,
+    mcpToolCount: rows.length,
+  }
+}
+
+/**
+ * Cleans and normalizes stdout from `claude -p "/context" --no-session-persistence`.
+ * Strips ANSI escapes, removes any non-markdown preamble before `## Context Usage`,
+ * and normalizes line endings.
+ * @param {string} rawOutput
+ * @returns {string}
+ */
+export function formatContextOutput(rawOutput) {
+  // Strip ANSI escape sequences
+  let text = rawOutput.replace(/\u001b\[[0-9;]*[a-zA-Z]/g, '').replace(/\r\n/g, '\n')
+  const headingIdx = text.indexOf('## Context Usage')
+  if (headingIdx !== -1) {
+    text = text.slice(headingIdx)
+  }
+  return text.replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/**
  * @param {string} filename
  * @param {string} raw
  * @param {string} [readmeSummary]

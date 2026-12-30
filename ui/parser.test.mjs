@@ -3,7 +3,12 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parsePromptMarkdown, parseReadmeSummaries } from './parser.mjs'
+import {
+  formatContextOutput,
+  parsePromptMarkdown,
+  parseReadmeSummaries,
+  summarizeContextMcpTools,
+} from './parser.mjs'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -38,4 +43,44 @@ test('parses react-api-type-extraction.md as whole-file prompt without leading H
   assert.match(parsed.promptText, /^You are building the extraction engine/)
   assert.equal(parsed.detailsMarkdown, '')
   assert.ok(parsed.promptHeadings.length > 0)
+})
+
+test('formatContextOutput strips ANSI escapes and preamble before ## Context Usage', () => {
+  const messy = '\u001b[33mNotice: something\u001b[0m\r\n\r\n## Context Usage\r\n\r\n**Model:** opus\r\n\r\n\r\n| Category | Tokens |\n|---|---|\n| System tools | 10k |\n'
+  const clean = formatContextOutput(messy)
+  assert.equal(
+    clean,
+    '## Context Usage\n\n**Model:** opus\n\n| Category | Tokens |\n|---|---|\n| System tools | 10k |'
+  )
+})
+
+test('summarizeContextMcpTools rolls up large MCP Tools tables by server', () => {
+  const rows = [
+    ...Array.from({ length: 20 }, (_, i) => `| alpha_tool_${i} | alpha | 100 |`),
+    ...Array.from({ length: 10 }, (_, i) => `| beta_tool_${i} | beta | ~50 |`),
+  ]
+  const md = [
+    '## Context Usage',
+    '',
+    '### MCP Tools',
+    '',
+    '| Tool | Server | Tokens |',
+    '|------|--------|--------|',
+    ...rows,
+    '',
+    '### Skills',
+    '',
+    '| Skill | Source | Tokens |',
+    '|-------|--------|--------|',
+    '| foo | Built-in | ~60 |',
+  ].join('\n')
+
+  const res = summarizeContextMcpTools(md, 25)
+  assert.equal(res.summarized, true)
+  assert.equal(res.mcpToolCount, 30)
+  assert.match(res.output, /### MCP Tools \(summarized by server — 30 tools, ~2\.5k tokens\)/)
+  assert.match(res.output, /\| alpha \| 20 \| ~2\.0k \|/)
+  assert.match(res.output, /\| beta \| 10 \| ~500 \|/)
+  assert.match(res.output, /### Skills/)
+  assert.doesNotMatch(res.output, /alpha_tool_0/)
 })

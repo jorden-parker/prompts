@@ -508,6 +508,102 @@
         background: var(--surface-muted);
       }
 
+      .mini-btn-accent {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .mini-btn-accent:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .mini-btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+
+      .capture-controls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 2px;
+      }
+
+      .scope-select,
+      .repo-path-input {
+        font-size: 12px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--warn-border);
+        background: var(--surface);
+        color: var(--text);
+        outline: none;
+      }
+
+      .repo-path-input {
+        font-family: var(--font-mono);
+        flex: 1;
+        min-width: 190px;
+      }
+
+      .scope-select:focus,
+      .repo-path-input:focus {
+        border-color: var(--accent);
+      }
+
+      .capture-status {
+        font-size: 11.5px;
+        color: var(--text-muted);
+      }
+
+      .capture-status.error {
+        color: #dc2626;
+      }
+
+      .injected-card {
+        margin: 12px 0;
+        border-radius: 10px;
+        border: 1px solid var(--accent-border);
+        background: var(--surface-muted);
+        overflow: hidden;
+      }
+
+      .injected-card-header {
+        padding: 7px 12px;
+        background: var(--accent-soft);
+        border-bottom: 1px solid var(--accent-border);
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .injected-card-body {
+        padding: 12px 14px;
+        font-size: 13px;
+        max-height: 440px;
+        overflow-y: auto;
+      }
+
+      .injected-card-body .md {
+        font-size: 13px;
+      }
+
+      .injected-card-body .md h2 {
+        font-size: 1.05em;
+        margin-top: 0.4em;
+      }
+
+      .injected-card-body .md h3 {
+        font-size: 0.96em;
+      }
+
       .placeholder-input {
         width: 100%;
         min-height: 62px;
@@ -892,6 +988,7 @@
         activeSlug: null,
         viewMode: 'formatted', // 'formatted' | 'plain'
         placeholderValues: {}, // { [slug]: { [token]: string } }
+        capturedContext: {}, // { [slug]: { compact: string, full: string, summarized: boolean, mode: 'compact' | 'full', mcpToolCount: number } }
       }
 
       // Theme setup
@@ -1041,6 +1138,24 @@
             continue
           }
 
+          // Standalone placeholder line filled with multi-line Markdown -> render as a formatted card
+          const trimmedLine = line.trim()
+          if (placeholderMap && Object.prototype.hasOwnProperty.call(placeholderMap, trimmedLine)) {
+            const filledVal = (placeholderMap[trimmedLine] || '').trim()
+            if (filledVal && filledVal.includes('\n')) {
+              flushParagraph(pBuf)
+              const innerHtml = renderMarkdown(filledVal, { codeBlocksOut })
+              html.push(
+                `<div class="injected-card">` +
+                  `<div class="injected-card-header"><span>Injected: ${escapeHtml(trimmedLine)}</span><span>Formatted preview · wrapped in &lt;context_baseline&gt; on copy</span></div>` +
+                  `<div class="injected-card-body">${innerHtml}</div>` +
+                  `</div>`
+              )
+              i++
+              continue
+            }
+          }
+
           // Blank line
           if (!line.trim()) {
             flushParagraph(pBuf)
@@ -1147,13 +1262,22 @@
         return state.prompts.find((p) => p.slug === state.activeSlug) || state.filtered[0] || null
       }
 
+      function formatInjectedValue(ph, rawVal) {
+        const cleaned = rawVal.trim()
+        if (!cleaned) return ''
+        if (cleaned.includes('\n') && /context/i.test(ph.token)) {
+          return `<context_baseline>\n${cleaned}\n</context_baseline>`
+        }
+        return cleaned
+      }
+
       function getResolvedPromptText(prompt) {
         let text = prompt.promptText
         const values = state.placeholderValues[prompt.slug] || {}
         for (const ph of prompt.placeholders) {
-          const val = values[ph.token]
-          if (val && val.trim()) {
-            text = text.split(ph.token).join(val.trimEnd())
+          const val = formatInjectedValue(ph, values[ph.token] || '')
+          if (val) {
+            text = text.split(ph.token).join(val)
           }
         }
         return text
@@ -1219,20 +1343,147 @@
         box.innerHTML = prompt.placeholders
           .map((ph, idx) => {
             const current = values[ph.token] || ''
+            const isContextPh = /\/context|context\s+output/i.test(ph.token)
+            const cap = state.capturedContext[prompt.slug]
+            const toggleBtn =
+              isContextPh && cap && cap.summarized
+                ? `<button type="button" class="mini-btn" data-toggle-mcp-idx="${idx}">${
+                    cap.mode === 'compact'
+                      ? `Switch to full (${cap.mcpToolCount} MCP tools)`
+                      : 'Switch to compact MCP summary'
+                  }</button>`
+                : ''
+            const captureBar = isContextPh
+              ? `
+                <div class="capture-controls">
+                  <button type="button" class="mini-btn mini-btn-accent" data-run-context-idx="${idx}">Run /context automatically</button>
+                  <select class="scope-select" data-scope-idx="${idx}" aria-label="Context capture scope">
+                    <option value="global">Global (empty dir)</option>
+                    <option value="repo">Specific repo path</option>
+                  </select>
+                  <input type="text" class="repo-path-input" data-repo-idx="${idx}" placeholder="~/path/to/repo" hidden />
+                  ${toggleBtn}
+                  <span class="capture-status" data-status-idx="${idx}"></span>
+                </div>
+              `
+              : ''
             return `
               <div class="placeholder-row">
                 <div class="placeholder-header">
-                  <span>Optional fill: <code>${escapeHtml(ph.token)}</code></span>
+                  <span>Fill placeholder: <code>${escapeHtml(ph.token)}</code></span>
                   <div class="placeholder-actions">
-                    <button type="button" class="mini-btn" data-paste-idx="${idx}">Paste from clipboard</button>
+                    <button type="button" class="mini-btn" data-paste-idx="${idx}">Paste</button>
                     <button type="button" class="mini-btn" data-clear-idx="${idx}">Clear</button>
                   </div>
                 </div>
-                <textarea class="placeholder-input" data-ph-idx="${idx}" placeholder="Paste value to inject into copied prompt (leave empty to keep placeholder)...">${escapeHtml(current)}</textarea>
+                ${captureBar}
+                <textarea class="placeholder-input" data-ph-idx="${idx}" placeholder="Click 'Run /context automatically' above or paste output here (leave empty to keep placeholder)...">${escapeHtml(current)}</textarea>
               </div>
             `
           })
           .join('')
+
+        box.querySelectorAll('[data-scope-idx]').forEach((sel) => {
+          sel.addEventListener('change', () => {
+            const idx = sel.dataset.scopeIdx
+            const repoInput = box.querySelector(`[data-repo-idx="${idx}"]`)
+            if (repoInput) {
+              repoInput.hidden = sel.value !== 'repo'
+              if (sel.value === 'repo') repoInput.focus()
+            }
+          })
+        })
+
+        box.querySelectorAll('[data-run-context-idx]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const idx = Number(btn.dataset.runContextIdx)
+            const ph = prompt.placeholders[idx]
+            const scopeSel = box.querySelector(`[data-scope-idx="${idx}"]`)
+            const repoInput = box.querySelector(`[data-repo-idx="${idx}"]`)
+            const statusEl = box.querySelector(`[data-status-idx="${idx}"]`)
+            const ta = box.querySelector(`textarea[data-ph-idx="${idx}"]`)
+
+            const scope = scopeSel ? scopeSel.value : 'global'
+            const repoPath = repoInput ? repoInput.value.trim() : ''
+            if (scope === 'repo' && !repoPath) {
+              if (statusEl) {
+                statusEl.textContent = 'Enter a repo directory path first.'
+                statusEl.classList.add('error')
+              }
+              repoInput?.focus()
+              return
+            }
+
+            const originalLabel = btn.textContent
+            btn.disabled = true
+            btn.textContent = 'Running /context...'
+            if (statusEl) {
+              statusEl.textContent = 'Running claude -p "/context" locally (~1s, 0 tokens)...'
+              statusEl.classList.remove('error')
+            }
+
+            try {
+              const res = await fetch('/api/capture-context', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ scope, repoPath }),
+              })
+              const data = await res.json()
+              if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+
+              state.capturedContext[prompt.slug] = {
+                compact: data.output,
+                full: data.fullOutput || data.output,
+                summarized: Boolean(data.mcpSummarized),
+                mcpToolCount: data.mcpToolCount || 0,
+                mode: 'compact',
+              }
+              values[ph.token] = data.output
+              renderPlaceholders(prompt)
+              renderPromptContent(prompt)
+
+              const secs = (data.durationMs / 1000).toFixed(1)
+              const scopeText = data.scope === 'global' ? 'global config' : data.cwd
+              const summaryNote = data.mcpSummarized
+                ? ` · summarized ${data.mcpToolCount} MCP tools by server`
+                : ''
+              const freshStatusEl = box.querySelector(`[data-status-idx="${idx}"]`)
+              if (freshStatusEl) {
+                freshStatusEl.textContent = `Captured ${scopeText} in ${secs}s${summaryNote}`
+                freshStatusEl.classList.remove('error')
+              }
+              showToast(`Captured /context (${secs}s) — ready to copy`)
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err)
+              if (statusEl) {
+                statusEl.textContent = msg
+                statusEl.classList.add('error')
+              }
+              showToast('Could not run /context — see message')
+            } finally {
+              btn.disabled = false
+              btn.textContent = originalLabel
+            }
+          })
+        })
+
+        box.querySelectorAll('[data-toggle-mcp-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.toggleMcpIdx)
+            const ph = prompt.placeholders[idx]
+            const cap = state.capturedContext[prompt.slug]
+            if (!cap) return
+            cap.mode = cap.mode === 'compact' ? 'full' : 'compact'
+            values[ph.token] = cap.mode === 'compact' ? cap.compact : cap.full
+            renderPlaceholders(prompt)
+            renderPromptContent(prompt)
+            showToast(
+              cap.mode === 'compact'
+                ? 'Switched to compact MCP server summary'
+                : `Switched to full list (${cap.mcpToolCount} MCP tools)`
+            )
+          })
+        })
 
         box.querySelectorAll('.placeholder-input').forEach((ta) => {
           ta.addEventListener('input', () => {

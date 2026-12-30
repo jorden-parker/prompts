@@ -6,14 +6,13 @@
   - Auditing config is a judgment task (distinguishing genuinely unused tools from ones quietly needed by plugins, hooks, or subagents, and sticking to real `settings.json` keys).
   - **Sonnet** works if you only want a read-only report and plan to apply edits manually.
   - Avoid **Haiku** for config audits.
-- **Pre-step (required):** Claude cannot run `/context` itself.
-  - **For a global-only audit (recommended):** start Claude from an empty directory so no repo's `.mcp.json`, `.claude/settings.json`, or `CLAUDE.md` pollutes `/context`:
+- **Pre-step (capture `/context`):**
+  - **Automatic via the local web UI (easiest):** run `./prompts-ui`, select this prompt, and click **Run `/context` automatically** (runs `claude -p "/context" --no-session-persistence` locally in ~1s with 0 tokens, formats the output inside `<context_baseline>...</context_baseline>`, and makes **Copy Prompt** ready in one click).
+  - **Automatic from the terminal (global-only baseline, ~1s, 0 tokens):**
     ```bash
-    mkdir -p /tmp/cc-audit && cd /tmp/cc-audit
-    claude --model opus
+    (cd "$(mktemp -d)" && claude -p "/context" --no-session-persistence) | pbcopy
     ```
-  - **For a repo + global audit:** start Claude inside that repo instead.
-  - Run `/context`, copy the output, and pass it with the prompt below.
+  - **Manual inside Claude Code:** start Claude from an empty directory (`mkdir -p /tmp/cc-audit && cd /tmp/cc-audit && claude --model opus`) for a global-only baseline — or inside a specific repo for repo + global — then run `/context` and copy the output.
 
 ### Quick Terminal Usage
 

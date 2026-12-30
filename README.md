@@ -14,7 +14,7 @@ npm start
 
 - Opens a local viewer at `http://127.0.0.1:4321` (auto-discovers all `*.md` prompts in the repo).
 - Separates the **Actual Prompt** (ready to copy with one click or `c`) from **Details & Usage Notes** (model recommendations, terminal commands, verification notes).
-- Detects placeholders like `<paste /context output here>` so you can paste them in before copying.
+- Detects placeholders like `<paste /context output here>` so you can paste them in — or click **Run `/context` automatically** to execute `claude -p "/context" --no-session-persistence` locally (~1s, 0 tokens) and inject the formatted tables right into the prompt.
 - Use `--no-open` or `--port <n>` to customize startup.
 
 ## Prompts
