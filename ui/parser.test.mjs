@@ -34,6 +34,27 @@ test('parses claude-code-context-audit.md into prompt block + surrounding detail
   ])
 })
 
+test('parses multi-repo-api-mapping.md as multi-phase ## Prompts section preserving all phases', () => {
+  const readme = fs.readFileSync(path.join(rootDir, 'README.md'), 'utf8')
+  const summaries = parseReadmeSummaries(readme)
+  const raw = fs.readFileSync(path.join(rootDir, 'multi-repo-api-mapping.md'), 'utf8')
+  const parsed = parsePromptMarkdown(
+    'multi-repo-api-mapping.md',
+    raw,
+    summaries['multi-repo-api-mapping.md']
+  )
+
+  assert.equal(parsed.promptSource, 'section')
+  assert.match(parsed.title, /Map Multi-Repo APIs/)
+  assert.match(parsed.promptText, /Phase 1/)
+  assert.match(parsed.promptText, /Phase 2/)
+  assert.match(parsed.promptText, /Phase 3/)
+  assert.doesNotMatch(parsed.promptText, /Why These Clauses Matter/)
+  assert.match(parsed.detailsMarkdown, /Setup & Workflow/)
+  assert.match(parsed.detailsMarkdown, /Why These Clauses Matter/)
+  assert.match(parsed.summary, /Caller-first/)
+})
+
 test('parses react-api-type-extraction.md as whole-file prompt without leading H1', () => {
   const raw = fs.readFileSync(path.join(rootDir, 'react-api-type-extraction.md'), 'utf8')
   const parsed = parsePromptMarkdown('react-api-type-extraction.md', raw)

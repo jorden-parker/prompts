@@ -281,7 +281,7 @@ export function parsePromptMarkdown(filename, raw, readmeSummary = '') {
     }
 
     if (promptHeadingIndex === -1) {
-      if (/^##\s+Prompt\s*$/i.test(line)) {
+      if (/^##\s+Prompts?\s*$/i.test(line)) {
         promptHeadingIndex = i
       }
     } else if (/^##\s+/.test(line)) {
@@ -314,7 +314,13 @@ export function parsePromptMarkdown(filename, raw, readmeSummary = '') {
       }
     }
 
-    if (fenceOpenIdx !== -1 && fenceCloseIdx !== -1) {
+    const isSingleWrappingFence =
+      fenceOpenIdx !== -1 &&
+      fenceCloseIdx !== -1 &&
+      sectionLines.slice(0, fenceOpenIdx).every((l) => !l.trim()) &&
+      sectionLines.slice(fenceCloseIdx + 1).every((l) => !l.trim())
+
+    if (isSingleWrappingFence) {
       promptText = sectionLines.slice(fenceOpenIdx + 1, fenceCloseIdx).join('\n').trim()
       promptSource = 'section-fence'
     } else {
