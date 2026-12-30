@@ -22,5 +22,5 @@ npm start
 | Prompt | Purpose |
 | --- | --- |
 | [claude-code-context-audit.md](claude-code-context-audit.md) | Audit Claude Code config, MCP servers, plugins, skills, and usage history to disable unused tools and reduce system prompt context bloat |
-| [multi-repo-api-mapping.md](multi-repo-api-mapping.md) | Caller-first, multi-phase workflow to inventory web app API calls, fan out read-only subagents across backend repos for exact contracts, and generate seed DBs & mocks |
+| [multi-repo-api-mapping.md](multi-repo-api-mapping.md) | Caller-first, multi-phase workflow (Workdesk `/workdesk:doc` or repo files) to inventory web app API calls, map downstream backend contracts across shared or dedicated repos, and generate seed DBs & mocks |
 | [react-api-type-extraction.md](react-api-type-extraction.md) | Detect every API call in a React/TS repo and extract response types via the TypeScript compiler, for automatic mock generation |
