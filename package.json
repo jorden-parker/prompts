@@ -1,0 +1,11 @@
+{
+  "name": "prompts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reusable prompts for Claude with a zero-dependency local web viewer",
+  "scripts": {
+    "start": "node ui/server.mjs",
+    "test": "node --test ui/parser.test.mjs"
+  }
+}

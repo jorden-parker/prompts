@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+import { startServer } from './ui/server.mjs'
+
+const args = process.argv.slice(2)
+const noOpen = args.includes('--no-open')
+const portFlagIdx = args.indexOf('--port')
+const port = portFlagIdx !== -1 && args[portFlagIdx + 1] ? Number(args[portFlagIdx + 1]) : 4321
+
+startServer({ port: Number.isFinite(port) ? port : 4321, open: !noOpen }).catch((err) => {
+  console.error(err)
+  process.exit(1)
+})

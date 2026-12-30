@@ -1,6 +1,23 @@
 # prompts
 
-Reusable prompts for Claude.
+Reusable prompts for Claude, with a zero-dependency local web viewer for browsing prompts, reading setup notes alongside them, filling placeholders, and copying only the prompt text.
+
+## Local Web Viewer
+
+No `npm install` or external dependencies required (Node 18+):
+
+```bash
+./prompts-ui
+# or
+npm start
+```
+
+- Opens a local viewer at `http://127.0.0.1:4321` (auto-discovers all `*.md` prompts in the repo).
+- Separates the **Actual Prompt** (ready to copy with one click or `c`) from **Details & Usage Notes** (model recommendations, terminal commands, verification notes).
+- Detects placeholders like `<paste /context output here>` so you can paste them in before copying.
+- Use `--no-open` or `--port <n>` to customize startup.
+
+## Prompts
 
 | Prompt | Purpose |
 | --- | --- |

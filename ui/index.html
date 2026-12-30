@@ -1,0 +1,1494 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prompts</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --surface: #ffffff;
+        --surface-muted: #f1f3f6;
+        --surface-prompt: #ffffff;
+        --border: #e2e6ec;
+        --border-strong: #cbd2dc;
+        --text: #161b22;
+        --text-muted: #57606a;
+        --text-subtle: #768390;
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --accent-soft: #eff6ff;
+        --accent-border: #bfdbfe;
+        --success: #15803d;
+        --success-soft: #dcfce7;
+        --warn-bg: #fffbeb;
+        --warn-border: #fde68a;
+        --warn-text: #92400e;
+        --code-bg: #f3f5f8;
+        --code-block-bg: #0f172a;
+        --code-block-text: #e2e8f0;
+        --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+        --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+        --radius: 12px;
+        --radius-sm: 8px;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      }
+
+      [data-theme="dark"] {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --surface-muted: #1c222b;
+        --surface-prompt: #131922;
+        --border: #2a313c;
+        --border-strong: #3b4453;
+        --text: #e6edf3;
+        --text-muted: #9aa4b2;
+        --text-subtle: #768390;
+        --accent: #3b82f6;
+        --accent-hover: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.14);
+        --accent-border: rgba(59, 130, 246, 0.35);
+        --success: #4ade80;
+        --success-soft: rgba(34, 197, 94, 0.16);
+        --warn-bg: rgba(245, 158, 11, 0.12);
+        --warn-border: rgba(245, 158, 11, 0.32);
+        --warn-text: #fcd34d;
+        --code-bg: #212834;
+        --code-block-bg: #090d14;
+        --code-block-text: #e2e8f0;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+        --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: var(--font-sans);
+        background: var(--bg);
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 290px minmax(0, 1fr);
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* Sidebar */
+      .sidebar {
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .sidebar-header {
+        padding: 16px 16px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+
+      .brand {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .brand-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--accent);
+        display: inline-block;
+      }
+
+      .icon-actions {
+        display: flex;
+        gap: 6px;
+      }
+
+      .icon-btn {
+        background: var(--surface-muted);
+        color: var(--text-muted);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 5px 8px;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background 0.12s, color 0.12s, border-color 0.12s;
+      }
+
+      .icon-btn:hover {
+        color: var(--text);
+        border-color: var(--border-strong);
+      }
+
+      .search-wrap {
+        position: relative;
+      }
+
+      .search-input {
+        width: 100%;
+        padding: 8px 30px 8px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 13px;
+        outline: none;
+      }
+
+      .search-input:focus {
+        border-color: var(--accent);
+      }
+
+      .search-kbd {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-subtle);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 0 5px;
+        pointer-events: none;
+      }
+
+      .prompt-list {
+        overflow-y: auto;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+      }
+
+      .prompt-item {
+        text-align: left;
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        transition: background 0.12s, border-color 0.12s;
+      }
+
+      .prompt-item:hover {
+        background: var(--surface-muted);
+      }
+
+      .prompt-item.active {
+        background: var(--accent-soft);
+        border-color: var(--accent-border);
+      }
+
+      .prompt-item-title {
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.3;
+        margin-bottom: 4px;
+      }
+
+      .prompt-item-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 11.5px;
+        color: var(--text-subtle);
+        font-family: var(--font-mono);
+        margin-bottom: 4px;
+      }
+
+      .prompt-item-summary {
+        font-size: 12px;
+        color: var(--text-muted);
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .sidebar-footer {
+        padding: 10px 14px;
+        border-top: 1px solid var(--border);
+        font-size: 11.5px;
+        color: var(--text-subtle);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* Main area */
+      .main {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+
+      .topbar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .topbar-title-group {
+        min-width: 0;
+      }
+
+      .topbar-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        line-height: 1.25;
+      }
+
+      .topbar-meta {
+        margin-top: 5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 500;
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+      }
+
+      .badge-accent {
+        background: var(--accent-soft);
+        border-color: var(--accent-border);
+        color: var(--accent);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 13px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      }
+
+      .btn:hover {
+        background: var(--surface-muted);
+        border-color: var(--border-strong);
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .btn-primary.copied {
+        background: var(--success);
+        border-color: var(--success);
+      }
+
+      .kbd {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .btn:not(.btn-primary) .kbd {
+        background: var(--surface-muted);
+        color: var(--text-subtle);
+        border: 1px solid var(--border);
+      }
+
+      /* Split Workspace */
+      .workspace {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+        gap: 18px;
+        padding: 18px 24px 24px;
+        overflow: hidden;
+      }
+
+      .pane {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+      }
+
+      .pane-prompt {
+        border-color: var(--accent-border);
+        background: var(--surface-prompt);
+      }
+
+      .pane-header {
+        padding: 11px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: var(--surface-muted);
+      }
+
+      .pane-prompt .pane-header {
+        background: var(--accent-soft);
+        border-bottom-color: var(--accent-border);
+      }
+
+      .pane-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pane-prompt .pane-label {
+        color: var(--accent);
+      }
+
+      .segmented {
+        display: inline-flex;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 2px;
+      }
+
+      .segmented button {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      .segmented button.active {
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      .pane-body {
+        overflow-y: auto;
+        padding: 18px 20px;
+        flex: 1;
+        min-height: 0;
+      }
+
+      /* Placeholder filler */
+      .placeholders-box {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--warn-bg);
+      }
+
+      .placeholder-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .placeholder-row + .placeholder-row {
+        margin-top: 10px;
+      }
+
+      .placeholder-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--warn-text);
+      }
+
+      .placeholder-header code {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        background: rgba(0, 0, 0, 0.08);
+        padding: 1px 6px;
+        border-radius: 4px;
+      }
+
+      .placeholder-actions {
+        display: flex;
+        gap: 6px;
+      }
+
+      .mini-btn {
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .mini-btn:hover {
+        background: var(--surface-muted);
+      }
+
+      .placeholder-input {
+        width: 100%;
+        min-height: 62px;
+        max-height: 180px;
+        resize: vertical;
+        padding: 8px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--warn-border);
+        background: var(--surface);
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.45;
+        outline: none;
+      }
+
+      .placeholder-input:focus {
+        border-color: var(--accent);
+      }
+
+      /* Plain text view */
+      .plain-pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: var(--font-mono);
+        font-size: 12.8px;
+        line-height: 1.6;
+        color: var(--text);
+      }
+
+      /* Markdown rendering */
+      .md {
+        font-size: 14px;
+        line-height: 1.62;
+      }
+
+      .md > *:first-child {
+        margin-top: 0;
+      }
+
+      .md h1,
+      .md h2,
+      .md h3,
+      .md h4 {
+        margin: 1.25em 0 0.5em;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+      }
+
+      .md h1 {
+        font-size: 1.35em;
+      }
+
+      .md h2 {
+        font-size: 1.15em;
+        padding-bottom: 5px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .md h3 {
+        font-size: 1.03em;
+      }
+
+      .md p {
+        margin: 0.65em 0;
+      }
+
+      .md ul,
+      .md ol {
+        margin: 0.5em 0 0.75em;
+        padding-left: 1.45em;
+      }
+
+      .md li {
+        margin: 0.28em 0;
+      }
+
+      .md code {
+        font-family: var(--font-mono);
+        font-size: 0.87em;
+        background: var(--code-bg);
+        padding: 1.5px 5px;
+        border-radius: 5px;
+      }
+
+      .md blockquote {
+        margin: 0.8em 0;
+        padding: 6px 14px;
+        border-left: 3px solid var(--accent);
+        background: var(--surface-muted);
+        border-radius: 0 6px 6px 0;
+        color: var(--text-muted);
+      }
+
+      .md a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      .md a:hover {
+        text-decoration: underline;
+      }
+
+      .md table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0.85em 0;
+        font-size: 13px;
+      }
+
+      .md th,
+      .md td {
+        border: 1px solid var(--border);
+        padding: 7px 10px;
+        text-align: left;
+      }
+
+      .md th {
+        background: var(--surface-muted);
+        font-weight: 600;
+      }
+
+      .code-block-wrap {
+        position: relative;
+        margin: 0.8em 0;
+        border-radius: 9px;
+        overflow: hidden;
+        background: var(--code-block-bg);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .code-block-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 10px;
+        background: rgba(255, 255, 255, 0.05);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: #94a3b8;
+      }
+
+      .code-copy-btn {
+        background: rgba(255, 255, 255, 0.1);
+        color: #e2e8f0;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 5px;
+        padding: 2px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .code-copy-btn:hover {
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      .code-block-wrap pre {
+        margin: 0;
+        padding: 12px 14px;
+        overflow-x: auto;
+        color: var(--code-block-text);
+        font-family: var(--font-mono);
+        font-size: 12.4px;
+        line-height: 1.55;
+      }
+
+      .code-block-wrap pre code {
+        background: transparent;
+        padding: 0;
+        color: inherit;
+        font-size: inherit;
+      }
+
+      .placeholder-pill {
+        display: inline-block;
+        padding: 0 6px;
+        border-radius: 5px;
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-border);
+        color: var(--warn-text);
+        font-family: var(--font-mono);
+        font-size: 0.88em;
+      }
+
+      .filled-block {
+        display: block;
+        margin: 8px 0;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--success-soft);
+        border: 1px solid var(--success);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+
+      /* Outline fallback when no extra details sections exist */
+      .outline-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .outline-link {
+        display: block;
+        text-decoration: none;
+        color: var(--text-muted);
+        font-size: 13px;
+        padding: 5px 8px;
+        border-radius: 6px;
+      }
+
+      .outline-link:hover {
+        background: var(--surface-muted);
+        color: var(--text);
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .stat-card {
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+      }
+
+      .stat-value {
+        font-size: 16px;
+        font-weight: 700;
+        font-family: var(--font-mono);
+      }
+
+      .stat-label {
+        font-size: 11.5px;
+        color: var(--text-subtle);
+        margin-top: 2px;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        right: 24px;
+        background: #111827;
+        color: #f9fafb;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 500;
+        box-shadow: var(--shadow-md);
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+        transition: opacity 0.16s, transform 0.16s;
+        z-index: 100;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      @media (max-width: 1040px) {
+        .app {
+          grid-template-columns: 230px minmax(0, 1fr);
+        }
+        .workspace {
+          grid-template-columns: 1fr;
+          overflow-y: auto;
+        }
+        .pane {
+          min-height: 360px;
+        }
+      }
+
+      @media (max-width: 720px) {
+        .app {
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 1fr;
+          height: auto;
+          min-height: 100vh;
+          overflow: visible;
+        }
+        .sidebar {
+          border-right: none;
+          border-bottom: 1px solid var(--border);
+          max-height: 260px;
+        }
+        .workspace {
+          padding: 14px;
+          overflow: visible;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <div class="brand-row">
+            <div class="brand"><span class="brand-dot"></span>Prompts</div>
+            <div class="icon-actions">
+              <button class="icon-btn" id="reloadBtn" title="Reload prompts from disk">Reload</button>
+              <button class="icon-btn" id="themeBtn" title="Toggle light/dark theme">Theme</button>
+            </div>
+          </div>
+          <div class="search-wrap">
+            <input id="searchInput" class="search-input" type="search" placeholder="Filter prompts..." />
+            <span class="search-kbd">/</span>
+          </div>
+        </div>
+        <div id="promptList" class="prompt-list"></div>
+        <div class="sidebar-footer">
+          <span id="promptCount">0 prompts</span>
+          <span><kbd>c</kbd> copy prompt</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-title-group">
+            <h1 id="activeTitle" class="topbar-title">Loading...</h1>
+            <div id="activeMeta" class="topbar-meta"></div>
+          </div>
+          <div class="topbar-actions">
+            <button id="copyPromptBtn" class="btn btn-primary" title="Copy only the actual prompt text (shortcut: c)">
+              <span>Copy Prompt</span>
+              <span class="kbd">c</span>
+            </button>
+            <button id="copyCliBtn" class="btn" title="Copy a Claude Code one-liner referencing this file">
+              Copy CLI Ref
+            </button>
+            <button id="copyRawBtn" class="btn" title="Copy the full raw Markdown file">
+              Copy Raw .md
+            </button>
+          </div>
+        </header>
+
+        <section class="workspace">
+          <article class="pane pane-prompt">
+            <div class="pane-header">
+              <div class="pane-label">
+                <span>Actual Prompt</span>
+                <span id="promptSourceTag" class="badge badge-accent"></span>
+              </div>
+              <div class="segmented" role="tablist">
+                <button id="viewFormattedBtn" class="active" type="button">Formatted</button>
+                <button id="viewPlainBtn" type="button">Plain Text</button>
+              </div>
+            </div>
+            <div id="placeholdersBox" class="placeholders-box" hidden></div>
+            <div id="promptBody" class="pane-body"></div>
+          </article>
+
+          <aside class="pane">
+            <div class="pane-header">
+              <div id="detailsLabel" class="pane-label">Details &amp; Usage Notes</div>
+              <span id="detailsHint" class="badge">Reference only — not copied</span>
+            </div>
+            <div id="detailsBody" class="pane-body"></div>
+          </aside>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      const state = {
+        prompts: [],
+        filtered: [],
+        activeSlug: null,
+        viewMode: 'formatted', // 'formatted' | 'plain'
+        placeholderValues: {}, // { [slug]: { [token]: string } }
+      }
+
+      // Theme setup
+      const savedTheme = localStorage.getItem('prompts-ui-theme')
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      function setTheme(theme) {
+        document.documentElement.dataset.theme = theme
+        localStorage.setItem('prompts-ui-theme', theme)
+        document.getElementById('themeBtn').textContent = theme === 'dark' ? 'Light' : 'Dark'
+      }
+      setTheme(savedTheme || (prefersDark ? 'dark' : 'light'))
+
+      document.getElementById('themeBtn').addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+        setTheme(next)
+      })
+
+      // Toast helper
+      let toastTimer = null
+      function showToast(message) {
+        const el = document.getElementById('toast')
+        el.textContent = message
+        el.classList.add('show')
+        clearTimeout(toastTimer)
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2100)
+      }
+
+      async function copyText(text, label) {
+        try {
+          await navigator.clipboard.writeText(text)
+        } catch {
+          const ta = document.createElement('textarea')
+          ta.value = text
+          ta.style.position = 'fixed'
+          ta.style.opacity = '0'
+          document.body.appendChild(ta)
+          ta.select()
+          document.execCommand('copy')
+          ta.remove()
+        }
+        showToast(label)
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+      }
+
+      function slugify(text, counts) {
+        const base =
+          text
+            .replace(/`/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'section'
+        const n = counts.get(base) || 0
+        counts.set(base, n + 1)
+        return n === 0 ? base : `${base}-${n + 1}`
+      }
+
+      function renderInline(text, placeholderMap) {
+        // Protect inline code first.
+        const codeTokens = []
+        let out = text.replace(/`([^`]+)`/g, (_, code) => {
+          const idx = codeTokens.length
+          codeTokens.push(`<code>${escapeHtml(code)}</code>`)
+          return `\u0000CODE${idx}\u0000`
+        })
+
+        // Protect placeholder tokens if present.
+        const phTokens = []
+        if (placeholderMap) {
+          for (const [token, val] of Object.entries(placeholderMap)) {
+            if (!out.includes(token)) continue
+            const idx = phTokens.length
+            if (val && val.trim()) {
+              phTokens.push(`<span class="filled-block">${escapeHtml(val)}</span>`)
+            } else {
+              phTokens.push(`<span class="placeholder-pill">${escapeHtml(token)}</span>`)
+            }
+            out = out.split(token).join(`\u0000PH${idx}\u0000`)
+          }
+        }
+
+        out = escapeHtml(out)
+        out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|[^)\s]+)\)/g, (_, label, href) => {
+          const safeHref = /^(https?:\/\/|#)/i.test(href) ? href : '#'
+          const target = /^https?:\/\//i.test(safeHref) ? ' target="_blank" rel="noreferrer"' : ''
+          return `<a href="${escapeHtml(safeHref)}"${target}>${label}</a>`
+        })
+        out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        out = out.replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, '$1<em>$2</em>')
+
+        out = out.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codeTokens[Number(i)])
+        out = out.replace(/\u0000PH(\d+)\u0000/g, (_, i) => phTokens[Number(i)])
+        return out
+      }
+
+      /**
+       * Minimal, safe CommonMark-subset renderer with copy buttons on fenced code blocks.
+       */
+      function renderMarkdown(md, { placeholderMap = null, codeBlocksOut = [] } = {}) {
+        const lines = md.split(/\r?\n/)
+        const html = []
+        const slugCounts = new Map()
+        let i = 0
+
+        const flushParagraph = (buf) => {
+          if (!buf.length) return
+          const joined = buf.join(' ').trim()
+          if (joined) html.push(`<p>${renderInline(joined, placeholderMap)}</p>`)
+          buf.length = 0
+        }
+
+        const pBuf = []
+
+        while (i < lines.length) {
+          const line = lines[i]
+
+          // Fenced code block
+          const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+          if (fenceMatch && !(fenceMatch[1][0] === '`' && fenceMatch[2].includes('`'))) {
+            flushParagraph(pBuf)
+            const fenceChar = fenceMatch[1][0]
+            const fenceLen = fenceMatch[1].length
+            const lang = fenceMatch[2].trim() || 'text'
+            const closeRe = new RegExp(`^ {0,3}${fenceChar}{${fenceLen},}[ \\t]*$`)
+            const codeLines = []
+            i++
+            while (i < lines.length && !closeRe.test(lines[i])) {
+              codeLines.push(lines[i])
+              i++
+            }
+            const codeText = codeLines.join('\n')
+            const blockIdx = codeBlocksOut.length
+            codeBlocksOut.push(codeText)
+            html.push(
+              `<div class="code-block-wrap">` +
+                `<div class="code-block-bar"><span>${escapeHtml(lang)}</span>` +
+                `<button class="code-copy-btn" type="button" data-code-idx="${blockIdx}">Copy</button></div>` +
+                `<pre><code>${escapeHtml(codeText)}</code></pre></div>`
+            )
+            i++
+            continue
+          }
+
+          // Blank line
+          if (!line.trim()) {
+            flushParagraph(pBuf)
+            i++
+            continue
+          }
+
+          // Heading
+          const hMatch = line.match(/^(#{1,4})\s+(.+?)\s*#*$/)
+          if (hMatch) {
+            flushParagraph(pBuf)
+            const level = hMatch[1].length
+            const id = slugify(hMatch[2], slugCounts)
+            html.push(`<h${level} id="${id}">${renderInline(hMatch[2], placeholderMap)}</h${level}>`)
+            i++
+            continue
+          }
+
+          // Table
+          if (
+            line.trim().startsWith('|') &&
+            i + 1 < lines.length &&
+            /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(lines[i + 1].trim())
+          ) {
+            flushParagraph(pBuf)
+            const parseRow = (row) =>
+              row
+                .trim()
+                .replace(/^\|/, '')
+                .replace(/\|$/, '')
+                .split('|')
+                .map((c) => c.trim())
+            const headers = parseRow(line)
+            i += 2
+            const rows = []
+            while (i < lines.length && lines[i].trim().startsWith('|')) {
+              rows.push(parseRow(lines[i]))
+              i++
+            }
+            html.push(
+              `<table><thead><tr>${headers
+                .map((h) => `<th>${renderInline(h, placeholderMap)}</th>`)
+                .join('')}</tr></thead><tbody>${rows
+                .map(
+                  (r) =>
+                    `<tr>${r.map((c) => `<td>${renderInline(c, placeholderMap)}</td>`).join('')}</tr>`
+                )
+                .join('')}</tbody></table>`
+            )
+            continue
+          }
+
+          // Blockquote
+          if (/^>\s?/.test(line)) {
+            flushParagraph(pBuf)
+            const qLines = []
+            while (i < lines.length && /^>\s?/.test(lines[i])) {
+              qLines.push(lines[i].replace(/^>\s?/, ''))
+              i++
+            }
+            html.push(`<blockquote>${renderInline(qLines.join(' '), placeholderMap)}</blockquote>`)
+            continue
+          }
+
+          // Unordered / ordered list (supports nested indents as flat visual items)
+          if (/^\s*(?:[-*+]|\d+\.)\s+/.test(line)) {
+            flushParagraph(pBuf)
+            const isOrdered = /^\s*\d+\.\s+/.test(line)
+            const tag = isOrdered ? 'ol' : 'ul'
+            const items = []
+            while (i < lines.length && /^\s*(?:[-*+]|\d+\.)\s+/.test(lines[i])) {
+              const itemIndent = lines[i].match(/^(\s*)/)[1].length
+              let itemText = lines[i].replace(/^\s*(?:[-*+]|\d+\.)\s+/, '')
+              i++
+              // Continuation indented lines (not starting a new list item or fence)
+              while (
+                i < lines.length &&
+                lines[i].trim() &&
+                !/^\s*(?:[-*+]|\d+\.)\s+/.test(lines[i]) &&
+                !/^ {0,3}(?:`{3,}|~{3,})/.test(lines[i]) &&
+                !/^#{1,4}\s+/.test(lines[i]) &&
+                lines[i].match(/^(\s*)/)[1].length > itemIndent
+              ) {
+                itemText += ' ' + lines[i].trim()
+                i++
+              }
+              const padStyle = itemIndent >= 2 ? ` style="margin-left:${Math.min(itemIndent, 6) * 8}px"` : ''
+              items.push(`<li${padStyle}>${renderInline(itemText, placeholderMap)}</li>`)
+            }
+            html.push(`<${tag}>${items.join('')}</${tag}>`)
+            continue
+          }
+
+          // Regular paragraph line
+          pBuf.push(line)
+          i++
+        }
+
+        flushParagraph(pBuf)
+        return `<div class="md">${html.join('\n')}</div>`
+      }
+
+      function getActivePrompt() {
+        return state.prompts.find((p) => p.slug === state.activeSlug) || state.filtered[0] || null
+      }
+
+      function getResolvedPromptText(prompt) {
+        let text = prompt.promptText
+        const values = state.placeholderValues[prompt.slug] || {}
+        for (const ph of prompt.placeholders) {
+          const val = values[ph.token]
+          if (val && val.trim()) {
+            text = text.split(ph.token).join(val.trimEnd())
+          }
+        }
+        return text
+      }
+
+      function renderSidebar() {
+        const listEl = document.getElementById('promptList')
+        const countEl = document.getElementById('promptCount')
+        countEl.textContent = `${state.filtered.length} prompt${state.filtered.length === 1 ? '' : 's'}`
+
+        if (!state.filtered.length) {
+          listEl.innerHTML = `<div style="padding:16px;font-size:13px;color:var(--text-subtle)">No prompts match your filter.</div>`
+          return
+        }
+
+        listEl.innerHTML = state.filtered
+          .map((p) => {
+            const active = p.slug === state.activeSlug ? ' active' : ''
+            return `
+              <button class="prompt-item${active}" type="button" data-slug="${escapeHtml(p.slug)}">
+                <div class="prompt-item-title">${escapeHtml(p.title)}</div>
+                <div class="prompt-item-meta">
+                  <span>${escapeHtml(p.filename)}</span>
+                  <span>~${p.stats.approxTokens.toLocaleString()} tok</span>
+                </div>
+                <div class="prompt-item-summary">${escapeHtml(p.summary)}</div>
+              </button>
+            `
+          })
+          .join('')
+
+        listEl.querySelectorAll('.prompt-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeSlug = btn.dataset.slug
+            window.location.hash = encodeURIComponent(state.activeSlug)
+            renderAll()
+          })
+        })
+      }
+
+      function bindCodeCopyButtons(container, codeBlocks) {
+        container.querySelectorAll('.code-copy-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.codeIdx)
+            copyText(codeBlocks[idx] || '', 'Copied code snippet')
+            btn.textContent = 'Copied!'
+            setTimeout(() => (btn.textContent = 'Copy'), 1200)
+          })
+        })
+      }
+
+      function renderPlaceholders(prompt) {
+        const box = document.getElementById('placeholdersBox')
+        if (!prompt.placeholders.length) {
+          box.hidden = true
+          box.innerHTML = ''
+          return
+        }
+
+        box.hidden = false
+        const values = (state.placeholderValues[prompt.slug] ||= {})
+
+        box.innerHTML = prompt.placeholders
+          .map((ph, idx) => {
+            const current = values[ph.token] || ''
+            return `
+              <div class="placeholder-row">
+                <div class="placeholder-header">
+                  <span>Optional fill: <code>${escapeHtml(ph.token)}</code></span>
+                  <div class="placeholder-actions">
+                    <button type="button" class="mini-btn" data-paste-idx="${idx}">Paste from clipboard</button>
+                    <button type="button" class="mini-btn" data-clear-idx="${idx}">Clear</button>
+                  </div>
+                </div>
+                <textarea class="placeholder-input" data-ph-idx="${idx}" placeholder="Paste value to inject into copied prompt (leave empty to keep placeholder)...">${escapeHtml(current)}</textarea>
+              </div>
+            `
+          })
+          .join('')
+
+        box.querySelectorAll('.placeholder-input').forEach((ta) => {
+          ta.addEventListener('input', () => {
+            const ph = prompt.placeholders[Number(ta.dataset.phIdx)]
+            values[ph.token] = ta.value
+            renderPromptContent(prompt)
+          })
+        })
+
+        box.querySelectorAll('[data-paste-idx]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            try {
+              const clip = await navigator.clipboard.readText()
+              const idx = Number(btn.dataset.pasteIdx)
+              const ph = prompt.placeholders[idx]
+              values[ph.token] = clip
+              const ta = box.querySelector(`textarea[data-ph-idx="${idx}"]`)
+              if (ta) ta.value = clip
+              renderPromptContent(prompt)
+              showToast('Inserted clipboard into placeholder')
+            } catch {
+              showToast('Clipboard read blocked — press Cmd+V inside the box')
+            }
+          })
+        })
+
+        box.querySelectorAll('[data-clear-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.clearIdx)
+            const ph = prompt.placeholders[idx]
+            values[ph.token] = ''
+            const ta = box.querySelector(`textarea[data-ph-idx="${idx}"]`)
+            if (ta) ta.value = ''
+            renderPromptContent(prompt)
+          })
+        })
+      }
+
+      function renderPromptContent(prompt) {
+        const promptBody = document.getElementById('promptBody')
+        const resolved = getResolvedPromptText(prompt)
+        const resolvedTokens = Math.ceil(resolved.length / 4)
+
+        // Update live token badge in header
+        const metaEl = document.getElementById('activeMeta')
+        const hasFilled = prompt.placeholders.some(
+          (ph) => (state.placeholderValues[prompt.slug]?.[ph.token] || '').trim().length > 0
+        )
+        metaEl.innerHTML = `
+          <span class="badge">${escapeHtml(prompt.filename)}</span>
+          <span class="badge">~${resolvedTokens.toLocaleString()} tokens${hasFilled ? ' (with fill)' : ''}</span>
+          <span class="badge">${prompt.stats.lines} lines</span>
+        `
+
+        if (state.viewMode === 'plain') {
+          promptBody.innerHTML = `<pre class="plain-pre">${escapeHtml(resolved)}</pre>`
+        } else {
+          const placeholderMap = {}
+          for (const ph of prompt.placeholders) {
+            placeholderMap[ph.token] = state.placeholderValues[prompt.slug]?.[ph.token] || ''
+          }
+          const codeBlocks = []
+          promptBody.innerHTML = renderMarkdown(prompt.promptText, {
+            placeholderMap,
+            codeBlocksOut: codeBlocks,
+          })
+          bindCodeCopyButtons(promptBody, codeBlocks)
+        }
+      }
+
+      function renderDetailsPane(prompt) {
+        const label = document.getElementById('detailsLabel')
+        const hint = document.getElementById('detailsHint')
+        const body = document.getElementById('detailsBody')
+
+        if (prompt.detailsMarkdown) {
+          label.textContent = 'Details & Usage Notes'
+          hint.textContent = 'Reference only — not copied'
+          const codeBlocks = []
+          body.innerHTML = renderMarkdown(prompt.detailsMarkdown, { codeBlocksOut: codeBlocks })
+          bindCodeCopyButtons(body, codeBlocks)
+        } else {
+          label.textContent = 'Overview & Outline'
+          hint.textContent = 'Whole file is the prompt'
+          const outlineHtml = prompt.promptHeadings.length
+            ? `<ul class="outline-list">${prompt.promptHeadings
+                .map(
+                  (h) =>
+                    `<li><a class="outline-link" style="padding-left:${(h.level - 1) * 12 + 8}px" href="#${escapeHtml(h.id)}">${escapeHtml(h.text)}</a></li>`
+                )
+                .join('')}</ul>`
+            : `<p style="font-size:13px;color:var(--text-subtle)">No section headings.</p>`
+
+          body.innerHTML = `
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-value">~${prompt.stats.approxTokens.toLocaleString()}</div>
+                <div class="stat-label">Approx. tokens</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value">${prompt.stats.words.toLocaleString()}</div>
+                <div class="stat-label">Words</div>
+              </div>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);margin:0 0 14px;line-height:1.5">${escapeHtml(prompt.summary)}</p>
+            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-subtle);margin-bottom:8px">Sections</div>
+            ${outlineHtml}
+          `
+
+          body.querySelectorAll('.outline-link').forEach((a) => {
+            a.addEventListener('click', (e) => {
+              e.preventDefault()
+              if (state.viewMode !== 'formatted') {
+                state.viewMode = 'formatted'
+                updateViewButtons()
+                renderPromptContent(prompt)
+              }
+              const target = document.getElementById(a.getAttribute('href').slice(1))
+              if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            })
+          })
+        }
+      }
+
+      function updateViewButtons() {
+        document.getElementById('viewFormattedBtn').classList.toggle('active', state.viewMode === 'formatted')
+        document.getElementById('viewPlainBtn').classList.toggle('active', state.viewMode === 'plain')
+      }
+
+      function renderAll() {
+        renderSidebar()
+        const prompt = getActivePrompt()
+        if (!prompt) {
+          document.getElementById('activeTitle').textContent = 'No prompts found'
+          document.getElementById('activeMeta').innerHTML = ''
+          document.getElementById('promptBody').innerHTML = ''
+          document.getElementById('detailsBody').innerHTML = ''
+          return
+        }
+
+        state.activeSlug = prompt.slug
+        document.getElementById('activeTitle').textContent = prompt.title
+        document.getElementById('promptSourceTag').textContent =
+          prompt.promptSource === 'whole-file' ? 'Full file' : 'Extracted ## Prompt'
+
+        updateViewButtons()
+        renderPlaceholders(prompt)
+        renderPromptContent(prompt)
+        renderDetailsPane(prompt)
+      }
+
+      async function loadPrompts() {
+        const res = await fetch('/api/prompts', { cache: 'no-store' })
+        const data = await res.json()
+        state.prompts = data.prompts || []
+        applyFilter()
+        const hashSlug = decodeURIComponent((window.location.hash || '').replace(/^#/, ''))
+        if (hashSlug && state.prompts.some((p) => p.slug === hashSlug)) {
+          state.activeSlug = hashSlug
+        } else if (!state.prompts.some((p) => p.slug === state.activeSlug)) {
+          state.activeSlug = state.prompts[0]?.slug || null
+        }
+        renderAll()
+      }
+
+      function applyFilter() {
+        const q = document.getElementById('searchInput').value.trim().toLowerCase()
+        state.filtered = q
+          ? state.prompts.filter(
+              (p) =>
+                p.title.toLowerCase().includes(q) ||
+                p.filename.toLowerCase().includes(q) ||
+                p.summary.toLowerCase().includes(q)
+            )
+          : state.prompts.slice()
+      }
+
+      // Wire controls
+      document.getElementById('searchInput').addEventListener('input', () => {
+        applyFilter()
+        renderSidebar()
+      })
+
+      document.getElementById('reloadBtn').addEventListener('click', async () => {
+        await loadPrompts()
+        showToast('Reloaded prompts from disk')
+      })
+
+      document.getElementById('viewFormattedBtn').addEventListener('click', () => {
+        state.viewMode = 'formatted'
+        updateViewButtons()
+        const p = getActivePrompt()
+        if (p) renderPromptContent(p)
+      })
+
+      document.getElementById('viewPlainBtn').addEventListener('click', () => {
+        state.viewMode = 'plain'
+        updateViewButtons()
+        const p = getActivePrompt()
+        if (p) renderPromptContent(p)
+      })
+
+      function handleCopyPrompt() {
+        const p = getActivePrompt()
+        if (!p) return
+        const text = getResolvedPromptText(p)
+        const approxTok = Math.ceil(text.length / 4)
+        copyText(text, `Copied prompt (~${approxTok.toLocaleString()} tokens)`)
+        const btn = document.getElementById('copyPromptBtn')
+        btn.classList.add('copied')
+        btn.firstElementChild.textContent = 'Copied!'
+        setTimeout(() => {
+          btn.classList.remove('copied')
+          btn.firstElementChild.textContent = 'Copy Prompt'
+        }, 1400)
+      }
+
+      document.getElementById('copyPromptBtn').addEventListener('click', handleCopyPrompt)
+
+      document.getElementById('copyCliBtn').addEventListener('click', () => {
+        const p = getActivePrompt()
+        if (!p) return
+        const filledValues = p.placeholders
+          .map((ph) => ({ ph, val: (state.placeholderValues[p.slug]?.[ph.token] || '').trim() }))
+          .filter((x) => x.val)
+        const suffix = filledValues.length
+          ? '\n\n' + filledValues.map((x) => `${x.ph.label}:\n${x.val}`).join('\n\n')
+          : ''
+        copyText(
+          `Read ~/prompts/${p.filename} and follow the prompt inside it.${suffix}`,
+          'Copied Claude Code file reference'
+        )
+      })
+
+      document.getElementById('copyRawBtn').addEventListener('click', () => {
+        const p = getActivePrompt()
+        if (!p) return
+        copyText(p.raw, `Copied raw ${p.filename}`)
+      })
+
+      // Keyboard shortcuts: `/` focuses search, `c` copies active prompt when not typing
+      document.addEventListener('keydown', (e) => {
+        const tag = (document.activeElement?.tagName || '').toLowerCase()
+        const isTyping = tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable
+        if (e.key === '/' && !isTyping) {
+          e.preventDefault()
+          document.getElementById('searchInput').focus()
+        } else if (e.key === 'c' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping) {
+          e.preventDefault()
+          handleCopyPrompt()
+        } else if (e.key === 'Escape' && document.activeElement === document.getElementById('searchInput')) {
+          document.getElementById('searchInput').blur()
+        }
+      })
+
+      loadPrompts()
+    </script>
+  </body>
+</html>
